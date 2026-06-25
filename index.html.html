@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gallery Sanggar Bungong Keumang</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            grid-gap: 16px;
+        }
+        @media (max-width: 480px) {
+            .gallery-grid {
+                grid-template-columns: 1fr;
+                grid-gap: 14px;
+            }
+        }
+        .gallery-item img, .gallery-item video {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 10px;
+        }
+        .modal-scroll-area {
+            max-height: calc(100vh - 220px);
+        }
+        
+        /* Elemen Animasi Tambahan untuk Splash Screen */
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.2; }
+            50% { transform: translateY(-20px) rotate(10deg); opacity: 0.4; }
+        }
+        .bg-ornament {
+            position: absolute;
+            border: 1px solid rgba(245, 158, 11, 0.15);
+            border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
+            pointer-events: none;
+            animation: float-slow 8s ease-in-out infinite;
+        }
+        .pulse-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid rgba(245, 158, 11, 0.5);
+            animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+            pointer-events: none;
+        }
+
+        /* Animasi Berita Geser ke Kanan (TV Style) */
+        @keyframes marquee-right {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee-right 25s linear infinite;
+        }
+        .marquee-content:hover {
+            animation-play-state: paused;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-white font-sans overflow-x-hidden antialiased select-none">
+
+    <!-- Container Toast Notifikasi Mengambang -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-4 z-[110] space-y-2 pointer-events-none"></div>
+
+    <!-- Custom Konfirmasi Pop-up Hapus Konten -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex justify-center items-center p-4 animate__animated animate__fadeIn animate__faster">
+        <div class="bg-gray-950 border border-gray-900 p-5 rounded-2xl max-w-xs w-full text-center shadow-2xl animate__animated animate__zoomIn animate__faster">
+            <div class="text-3xl mb-2">⚠️</div>
+            <h4 class="text-sm font-bold text-white mb-1">Hapus Permanen?</h4>
+            <p class="text-xs text-gray-400 mb-4">Langkah ini tidak dapat dibatalkan kembali.</p>
+            <div class="flex space-x-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-gray-300 rounded-xl text-xs font-medium cursor-pointer">Batal</button>
+                <button id="btn-confirm-delete" class="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HAMBURGER DRAWER MENU MENU UTAMA (Samping Kanan) -->
+    <div id="hamburger-menu" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden transition-opacity duration-200">
+        <div class="absolute right-0 top-0 h-full w-64 bg-gray-950 border-l border-gray-900 p-5 flex flex-col justify-between shadow-2xl animate__animated animate__slideInRight animate__faster">
+            <div>
+                <div class="flex justify-between items-center border-b border-gray-900 pb-3 mb-4">
+                    <span class="text-xs font-bold text-amber-500 uppercase tracking-widest">Menu Navigasi</span>
+                    <button onclick="toggleHamburger(false)" class="text-gray-400 hover:text-white text-xl">&times;</button>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="openAdminModal(); toggleHamburger(false);" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-900 hover:border-amber-500/30 text-xs text-gray-200 font-medium transition flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 002-2V9a2 2 0 00-2-2h-1c0-2.21-1.79-4-4-4s-4 1.79-4 4H7a2 2 0 00-2 2v6a2 2 0 002 2zm7-7a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
+                        Login Admin Panel
+                    </button>
+                    <a href="https://wa.me/6282370494855" target="_blank" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-900 hover:border-emerald-500/30 text-xs text-gray-200 font-medium transition flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.455L0 24zm6.59-4.846c1.66.986 3.288 1.479 4.884 1.48 5.53-.002 10.033-4.502 10.036-10.025.002-2.674-1.04-5.188-2.932-7.082C16.633 1.633 14.12 1.027 11.45 1.027 5.922 1.027 1.42 5.526 1.416 11.05c-.001 1.741.461 3.442 1.341 4.954l-1.01 3.694 3.791-.994z"/></svg>
+                        Hubungi Kami (WhatsApp)
+                    </a>
+                    <button onclick="openReviewModal(); toggleHamburger(false);" class="w-full text-left p-3 rounded-xl bg-gray-900/50 border border-gray-900 hover:border-amber-500/30 text-xs text-gray-200 font-medium transition flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.381-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                        Beri Ulasan Web
+                    </button>
+                </div>
+            </div>
+            <div class="text-[10px] text-gray-600 text-center uppercase tracking-widest">v2.0 - 2026</div>
+        </div>
+    </div>
+
+    <!-- MODAL PENILAIAN / ULASAN BARU -->
+    <div id="review-modal" class="fixed inset-0 bg-black/95 z-50 hidden flex justify-center items-center p-4 backdrop-blur-sm">
+        <div class="bg-gray-950 rounded-2xl border border-gray-900 p-5 shadow-2xl w-full max-w-md animate__animated animate__zoomIn animate__faster">
+            <div class="flex justify-between items-center border-b border-gray-900 pb-2 mb-4">
+                <h3 class="text-sm font-bold text-amber-500 tracking-wide uppercase">Kirim Ulasan Web</h3>
+                <button onclick="closeReviewModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <form id="review-form" onsubmit="submitReview(event)" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block text-gray-400 mb-1">Nama Lengkap <span class="text-red-500 font-bold">*</span></label>
+                    <input type="text" id="rev-name" required placeholder="Masukkan nama Anda" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">Alamat Email <span class="text-red-500 font-bold">*</span></label>
+                    <input type="email" id="rev-email" required placeholder="Masukkan email aktif" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-gray-400">Pesan Ulasan <span class="text-red-500 font-bold">*</span></label>
+                        <span id="char-counter" class="text-[10px] text-gray-500">0 / 150</span>
+                    </div>
+                    <textarea id="rev-message" required rows="3" maxlength="150" placeholder="Berikan komentar Anda terhadap website ini..." class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl text-white focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1.5">Rating Kepuasan <span class="text-red-500 font-bold">*</span></label>
+                    <div class="flex items-center space-x-2 bg-gray-900/40 p-2.5 border border-gray-900 rounded-xl w-fit">
+                        <input type="hidden" id="rev-rating" value="5">
+                        <div id="star-rating-container" class="flex gap-1">
+                            <!-- Star SVGs rendered by JS loop -->
+                        </div>
+                        <span id="rating-label" class="text-amber-400 font-bold ml-1.5 text-[11px] min-w-[24px]">5.0</span>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 bg-amber-500 text-black font-bold rounded-xl hover:bg-amber-600 transition active:scale-95 cursor-pointer tracking-wider text-xs uppercase mt-1">Kirim Penilaian</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- HALAMAN SPLASH SCREEN -->
+    <div id="splash" class="fixed inset-0 bg-black z-50 flex flex-col justify-center items-center p-6 text-center select-none opacity-100 transition-opacity duration-300 overflow-hidden">
+        <div class="bg-ornament w-64 h-64 top-[-10%] left-[-10%]" style="animation-delay: 0s;"></div>
+        <div class="bg-ornament w-80 h-80 bottom-[-15%] right-[-10%] rounded-[50%_40%_60%_40%]" style="animation-delay: 3s;"></div>
+        
+        <h1 class="text-2xl md:text-5xl font-bold text-amber-500 tracking-wider animate__animated animate__fadeInDown">
+            Selamat Datang di Gallery
+        </h1>
+        <h2 class="text-xl md:text-4xl font-extrabold mt-1 text-white tracking-widest animate__animated animate__fadeInUp animate__delay-1s">
+            SANGGAR BUNGONG KEUMANG
+        </h2>
+        <div class="w-16 h-1 bg-amber-500 my-4 rounded-full animate__animated animate__zoomIn animate__delay-2s"></div>
+        <p class="text-gray-400 max-w-xs md:max-w-md animate__animated animate__fadeIn animate__delay-2s text-xs md:text-sm tracking-wide leading-relaxed">
+            Melestarikan Seni, Keindahan, dan Kemegahan Budaya Aceh
+        </p>
+        <div class="relative mt-8 animate__animated animate__bounceIn animate__delay-3s">
+            <div class="pulse-ring"></div>
+            <button id="btn-explore" class="relative px-8 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold rounded-full shadow-xl shadow-amber-500/10 transform active:scale-95 transition duration-200 cursor-pointer tracking-wider text-xs md:text-sm">
+                Jelajahi Galeri
+            </button>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA GALERI -->
+    <div id="main-content" class="hidden min-h-screen flex flex-col bg-slate-950">
+        <header class="py-3.5 px-4 bg-gray-950/80 backdrop-blur-md border-b border-gray-900 sticky top-0 z-40 flex justify-between items-center">
+            <div class="w-8"></div>
+            <div class="text-center">
+                <h1 class="text-base md:text-2xl font-black text-amber-500 tracking-widest uppercase">Sanggar Bungong Keumang</h1>
+                <p class="text-[9px] md:text-xs text-gray-400 uppercase tracking-widest mt-0.5">Arsip Dokumentasi Budaya</p>
+            </div>
+            <!-- Tombol Hamburger Menggantikan Ikon Gerigi -->
+            <button onclick="toggleHamburger(true)" class="text-gray-400 hover:text-amber-500 p-2 transition active:scale-90 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </header>
+
+        <main class="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full flex flex-col justify-between">
+            <div id="gallery-container" class="gallery-grid mb-10">
+                <div class="text-center col-span-full py-20 text-gray-500 animate-pulse tracking-widest text-xs">MEMUAT KARYA SENI INDAH...</div>
+            </div>
+
+            <!-- ANIMASI TANGGAPAN / ULASAN BERITA GESER (SLIDE RUNNING TV) -->
+            <div id="marquee-section" class="w-full bg-gray-950 border-t border-b border-gray-900/60 py-3 mt-auto marquee-container hidden">
+                <div class="bg-amber-500/10 border-r border-amber-500/20 text-amber-500 text-[10px] font-black uppercase px-3 tracking-widest flex-shrink-0 z-10 select-none">Ulasan & Penilaian</div>
+                <div class="w-full overflow-hidden relative flex items-center">
+                    <div id="marquee-wrapper" class="marquee-content text-[11px] font-medium text-gray-400 space-x-12">
+                        <!-- Ulasan dimuat secara dinamis disini -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="py-4 text-center text-[10px] text-gray-600 border-t border-gray-900 bg-gray-950">
+            &copy; 2026 Sanggar Bungong Keumang. Crafted for Culture.
+        </footer>
+    </div>
+
+    <!-- ADMIN CONTROL PANEL (MODAL BOX) -->
+    <div id="admin-modal" class="fixed inset-0 bg-black/95 z-50 hidden flex justify-center items-center p-3 md:p-4 backdrop-blur-sm">
+        <div class="bg-gray-950 rounded-2xl border border-gray-900 shadow-2xl w-full max-w-3xl animate__animated animate__zoomIn animate__faster overflow-hidden flex flex-col md:flex-row min-h-[480px] max-h-[90vh]">
+            
+            <!-- NAVIGASI SIDEBAR -->
+            <div id="admin-sidebar" class="hidden bg-gray-900 p-3 flex flex-row md:flex-col justify-between border-b md:border-b-0 md:border-r border-gray-800 w-full md:w-56 order-2 md:order-1">
+                <div class="flex flex-row md:flex-col space-x-1 md:space-x-0 md:space-y-1.5 w-full justify-around md:justify-start">
+                    <button onclick="switchTab('tab-upload')" id="btn-tab-upload" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl bg-amber-500 text-black font-bold text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                        <span>📥</span> <span class="mt-0.5 md:mt-0">Arsip Baru</span>
+                    </button>
+                    <button onclick="switchTab('tab-layer')" id="btn-tab-layer" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                        <span>🥞</span> <span class="mt-0.5 md:mt-0">Urutan Layer</span>
+                    </button>
+                    <button onclick="switchTab('tab-manage')" id="btn-tab-manage" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                        <span>📝</span> <span class="mt-0.5 md:mt-0">Edit & Hapus</span>
+                    </button>
+                </div>
+                <button onclick="logout()" class="hidden md:flex items-center p-2.5 w-full text-left text-xs text-red-400 hover:bg-red-950/20 rounded-xl transition cursor-pointer font-bold tracking-wider">
+                    Log Out
+                </button>
+            </div>
+
+            <!-- KONTEN UTAMA MODAL -->
+            <div class="flex-grow p-4 md:p-5 flex flex-col justify-between order-1 md:order-2 overflow-hidden">
+                <div class="flex justify-between items-center mb-3 border-b border-gray-900 pb-2">
+                    <h2 id="panel-title" class="text-sm md:text-base font-bold text-amber-500 tracking-wide">Login Admin</h2>
+                    <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white font-medium text-lg px-2 transition cursor-pointer">&times;</button>
+                </div>
+
+                <!-- HALAMAN LOGIN ADMIN -->
+                <div id="login-section" class="max-w-sm mx-auto py-10 w-full animate__animated animate__fadeIn">
+                    <h3 class="text-xl font-black text-center text-white mb-6 tracking-wide">Login Admin</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 uppercase tracking-widest mb-1.5 font-medium">Email</label>
+                            <input type="email" id="email" placeholder="Masukkan alamat email" class="w-full p-3 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none focus:border-amber-500 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 uppercase tracking-widest mb-1.5 font-medium">Password</label>
+                            <input type="password" id="password" placeholder="Masukkan password" class="w-full p-3 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none focus:border-amber-500 text-xs text-white">
+                        </div>
+                        <button onclick="login()" class="w-full py-3 bg-amber-500 text-black font-extrabold rounded-xl hover:bg-amber-600 transition active:scale-95 cursor-pointer text-xs tracking-widest uppercase shadow-lg shadow-amber-500/5 mt-2">Masuk</button>
+                    </div>
+                </div>
+
+                <!-- TAB 1: FORM INPUT MEDIA -->
+                <div id="tab-upload" class="hidden flex-grow modal-scroll-area overflow-y-auto pr-0.5 animate__animated animate__fadeIn">
+                    <form id="gallery-form" class="space-y-3 text-xs" onsubmit="uploadData(event)">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-gray-400 mb-1">Tipe Dokumen</label>
+                                <select id="media-type" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl text-white focus:outline-none">
+                                    <option value="image">Foto (Image)</option>
+                                    <option value="video">Video (MP4)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 mb-1">Posisi Urutan Layer</label>
+                                <input type="number" id="media-position" required placeholder="Contoh: 1" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Link URL Media</label>
+                            <input type="url" id="media-url" required placeholder="Sematkan URL Gambar/Video" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-gray-400 mb-1">Judul Karya</label>
+                                <input type="text" id="media-title" placeholder="Opsional" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 mb-1">Nama Kegiatan</label>
+                                <input type="text" id="media-activity" placeholder="Opsional" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 mb-1">Lokasi</label>
+                                <input type="text" id="media-location" placeholder="Contoh: Banda Aceh" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Deskripsi Narasi Budaya</label>
+                            <textarea id="media-desc" rows="3" placeholder="Opsional" class="w-full p-2.5 bg-gray-900 border border-gray-800 rounded-xl focus:outline-none"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition active:scale-95 cubic-bezier cursor-pointer tracking-wider text-xs uppercase mt-1">Simpan & Arsipkan Media</button>
+                    </form>
+                </div>
+
+                <!-- TAB 2: SUSUN LAYER URUTAN -->
+                <div id="tab-layer" class="hidden flex-grow flex flex-col modal-scroll-area overflow-hidden animate__animated animate__fadeIn">
+                    <p class="text-[10px] text-gray-500 mb-2">Gunakan panah untuk menggeser nomor urutan naik/turun di handphone.</p>
+                    <div id="layer-list-container" class="space-y-1.5 overflow-y-auto pr-0.5 flex-grow">
+                        <div class="text-center text-gray-600 py-10 text-xs">Mendata struktur posisi...</div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: DAFTAR EDIT & HAPUS -->
+                <div id="tab-manage" class="hidden flex-grow flex flex-col modal-scroll-area overflow-hidden animate__animated animate__fadeIn">
+                    <!-- Inline Box Editor -->
+                    <div id="edit-box" class="hidden bg-gray-900 p-3 rounded-xl border border-amber-500/30 mb-3 space-y-2.5 text-xs">
+                        <div class="font-bold text-amber-500 flex justify-between">
+                            <span>Mode Ubah Data:</span>
+                            <span id="edit-target-title" class="text-white truncate max-w-[150px]"></span>
+                        </div>
+                        <input type="hidden" id="edit-id">
+                        <div class="grid grid-cols-3 gap-2">
+                            <input type="text" id="edit-title" placeholder="Judul Baru" class="p-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-xs">
+                            <input type="text" id="edit-activity" placeholder="Kegiatan Baru" class="p-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-xs">
+                            <input type="text" id="edit-location" placeholder="Lokasi Baru" class="p-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-xs">
+                        </div>
+                        <textarea id="edit-desc" rows="2" placeholder="Deskripsi Baru" class="w-full p-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-xs"></textarea>
+                        <div class="flex space-x-1.5 justify-end text-[11px]">
+                            <button onclick="cancelEdit()" class="px-2.5 py-1 bg-gray-800 rounded-md cursor-pointer">Batal</button>
+                            <button onclick="submitEdit()" class="px-3 py-1 bg-amber-500 text-black font-bold rounded-md cursor-pointer">Simpan</button>
+                        </div>
+                    </div>
+
+                    <div id="manage-list-container" class="space-y-1.5 overflow-y-auto pr-0.5 flex-grow">
+                        <div class="text-center text-gray-600 py-10 text-xs">Membuka repositori berkas...</div>
+                    </div>
+                </div>
+
+                <div class="md:hidden flex justify-center mt-2 pt-1">
+                    <button onclick="logout()" id="mobile-logout-btn" class="hidden text-[11px] text-red-400 font-bold tracking-widest uppercase p-1">Log Out</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, query, orderBy, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAWuyPTulpJDEGDkqw_b6G6meg9Z-XSIGk",
+            authDomain: "bungong-keumang-gallery.firebaseapp.com",
+            projectId: "bungong-keumang-gallery",
+            storageBucket: "bungong-keumang-gallery.firebasestorage.app",
+            messagingSenderId: "564730043426",
+            appId: "1:564730043426:web:bec4bccecb6ab1619dfe7b",
+            measurementId: "G-K28TJ8GGKB"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let activeItemsList = [];
+        let deleteTargetId = null;
+        let selectedReviewRating = 5;
+
+        // TOAST NOTIFIKASI TAMPILAN CUSTOM
+        window.showToast = (message, type = "success") => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-3.5 rounded-xl shadow-2xl border text-xs font-semibold animate__animated animate__fadeInUp flex justify-between items-center w-full max-w-sm mx-auto ${
+                type === "success" ? "bg-gray-950 border-emerald-500/40 text-emerald-400" : "bg-gray-950 border-red-500/40 text-red-400"
+            }`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.replace('animate__fadeInUp', 'animate__fadeOutDown');
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        };
+
+        // KONTROL FITUR HAMBURGER MENU
+        window.toggleHamburger = (open) => {
+            const menu = document.getElementById('hamburger-menu');
+            if (open) {
+                menu.classList.remove('hidden');
+            } else {
+                menu.classList.add('hidden');
+            }
+        };
+
+        // KONTROL MODAL ULASAN
+        window.openReviewModal = () => {
+            document.getElementById('review-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            window.renderStarRating(5);
+        };
+
+        window.closeReviewModal = () => {
+            document.getElementById('review-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            document.getElementById('review-form').reset();
+            document.getElementById('char-counter').innerText = "0 / 150";
+        };
+
+        // MENGHITUNG KARAKTER PESAN ULASAN
+        document.getElementById('rev-message').addEventListener('input', (e) => {
+            const currentLen = e.target.value.length;
+            document.getElementById('char-counter').innerText = `${currentLen} / 150`;
+        });
+
+        // GENERATE BINTANG INTERAKTIF DAN PROFESIONAL (TERDAFTAR KE WINDOW SCOPE)
+        window.renderStarRating = (rating) => {
+            selectedReviewRating = rating;
+            document.getElementById('rev-rating').value = rating;
+            document.getElementById('rating-label').innerText = `${rating}.0`;
+            
+            const container = document.getElementById('star-rating-container');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 5; i++) {
+                const isFilled = i <= rating;
+                const star = document.createElement('div');
+                star.className = "cursor-pointer transition transform active:scale-90 p-0.5";
+                star.setAttribute("onclick", `renderStarRating(${i})`);
+                star.innerHTML = `
+                    <svg class="w-5 h-5 ${isFilled ? 'text-amber-500' : 'text-gray-700'}" fill="${isFilled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.381-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                    </svg>
+                `;
+                container.appendChild(star);
+            }
+        };
+
+        // FORM SUBMIT REVIEW (EXPOSED TO WINDOW SCOPE)
+        window.submitReview = async (e) => {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerText = "KIRIM DATA...";
+
+            try {
+                await addDoc(collection(db, "ulasan"), {
+                    name: document.getElementById('rev-name').value.trim(),
+                    email: document.getElementById('rev-email').value.trim(),
+                    message: document.getElementById('rev-message').value.trim(),
+                    rating: parseInt(selectedReviewRating),
+                    createdAt: serverTimestamp()
+                });
+                showToast("Ulasan berhasil dikirim! Terima kasih.", "success");
+                closeReviewModal();
+            } catch (err) {
+                showToast("Gagal mengirim ulasan: " + err.message, "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Kirim Penilaian";
+            }
+        };
+
+        // MENDENGARKAN REALTIME DATA ULASAN UNTUK TV RUNNING TICKER
+        const qReviews = query(collection(db, "ulasan"), orderBy("createdAt", "desc"));
+        onSnapshot(qReviews, (snapshot) => {
+            const section = document.getElementById('marquee-section');
+            const wrapper = document.getElementById('marquee-wrapper');
+            
+            if (snapshot.empty) {
+                section.classList.add('hidden');
+                return;
+            }
+            
+            section.classList.remove('hidden');
+            let marqueeText = "";
+            
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                let stars = "★".repeat(data.rating) + "☆".repeat(5 - data.rating);
+                marqueeText += `<span class="inline-flex items-center gap-1.5"><strong class="text-white font-extrabold">${data.name.toUpperCase()}</strong> (${stars}) : "${data.message}"</span>`;
+            });
+            
+            wrapper.innerHTML = marqueeText + " &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; " + marqueeText;
+        });
+
+        document.getElementById('btn-explore').addEventListener('click', () => {
+            const splash = document.getElementById('splash');
+            const main = document.getElementById('main-content');
+            
+            splash.style.opacity = '0';
+            setTimeout(() => {
+                splash.classList.add('hidden');
+                main.classList.remove('hidden');
+                main.classList.add('animate__animated', 'animate__fadeIn');
+            }, 300);
+        });
+
+        window.openAdminModal = () => {
+            document.getElementById('admin-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeAdminModal = () => {
+            document.getElementById('admin-modal').classList.add('hidden');
+            if (document.getElementById('splash').classList.contains('hidden')) {
+                document.body.style.overflow = 'auto';
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            const loginSection = document.getElementById('login-section');
+            const sidebar = document.getElementById('admin-sidebar');
+            const mobLogout = document.getElementById('mobile-logout-btn');
+            
+            if (user) {
+                loginSection.classList.add('hidden');
+                sidebar.classList.remove('hidden');
+                mobLogout.classList.remove('hidden');
+                switchTab('tab-upload');
+                showToast("Sesi Kontrol Admin Aktif", "success");
+            } else {
+                loginSection.classList.remove('hidden');
+                sidebar.classList.add('hidden');
+                mobLogout.classList.add('hidden');
+                document.getElementById('tab-upload').classList.add('hidden');
+                document.getElementById('tab-layer').classList.add('hidden');
+                document.getElementById('tab-manage').classList.add('hidden');
+                document.getElementById('panel-title').innerText = "Login Admin";
+            }
+        });
+
+        window.login = () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if(!email || !password) {
+                showToast("Email dan Password wajib diisi!", "error");
+                return;
+            }
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    showToast("Login Berhasil! Selamat Datang.", "success");
+                    document.getElementById('email').value = "";
+                    document.getElementById('password').value = "";
+                })
+                .catch(() => showToast("Login Gagal: Kredensial Salah", "error"));
+        };
+
+        window.logout = () => signOut(auth).then(() => showToast("Sesi Anda telah keluar", "success"));
+
+        window.switchTab = (tabId) => {
+            const tabs = ['tab-upload', 'tab-layer', 'tab-manage'];
+            tabs.forEach(t => document.getElementById(t).classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const buttons = ['btn-tab-upload', 'btn-tab-layer', 'btn-tab-manage'];
+            buttons.forEach(b => {
+                document.getElementById(b).classList.remove('bg-amber-500', 'text-black', 'font-bold');
+                document.getElementById(b).classList.add('text-gray-400');
+            });
+
+            const activeBtn = 'btn-' + tabId;
+            document.getElementById(activeBtn).classList.add('bg-amber-500', 'text-black', 'font-bold');
+            document.getElementById(activeBtn).classList.remove('text-gray-400');
+
+            const titles = { 'tab-upload': 'Arsip Baru', 'tab-layer': 'Urutan Layer', 'tab-manage': 'Edit & Hapus' };
+            document.getElementById('panel-title').innerText = titles[tabId];
+        };
+
+        async function shiftLayerPositions(targetPos, list) {
+            const batch = writeBatch(db);
+            let checkPos = targetPos;
+            let sorted = [...list].sort((a, b) => a.position - b.position);
+            
+            for (let item of sorted) {
+                if (item.position === checkPos) {
+                    const docRef = doc(db, "galeri", item.id);
+                    batch.update(docRef, { position: checkPos + 1 });
+                    checkPos++;
+                }
+            }
+            await batch.commit();
+        }
+
+        window.uploadData = async (e) => {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerText = "MEMPROSES ARSIP...";
+
+            try {
+                const posValue = parseInt(document.getElementById('media-position').value) || 1;
+                const rawUrl = document.getElementById('media-url').value.trim();
+
+                if(!rawUrl) {
+                    throw new Error("Link URL Media wajib diisi!");
+                }
+
+                await shiftLayerPositions(posValue, activeItemsList);
+
+                await addDoc(collection(db, "galeri"), {
+                    type: document.getElementById('media-type').value,
+                    url: rawUrl,
+                    title: document.getElementById('media-title').value || null,
+                    position: posValue,
+                    activity: document.getElementById('media-activity').value || null,
+                    location: document.getElementById('media-location').value || null,
+                    description: document.getElementById('media-desc').value || null,
+                    createdAt: serverTimestamp()
+                });
+                
+                showToast("Berhasil: Media budaya telah diarsipkan!", "success");
+                document.getElementById('gallery-form').reset();
+            } catch (err) {
+                showToast("Gagal: " + err.message, "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Simpan & Arsipkan Media";
+            }
+        };
+
+        window.moveLayer = async (index, direction) => {
+            if (direction === 'up' && index === 0) return;
+            if (direction === 'down' && index === activeItemsList.length - 1) return;
+
+            const targetIndex = direction === 'up' ? index - 1 : index + 1;
+            const currentItem = activeItemsList[index];
+            const targetItem = activeItemsList[targetIndex];
+
+            try {
+                const batch = writeBatch(db);
+                batch.update(doc(db, "galeri", currentItem.id), { position: targetItem.position });
+                batch.update(doc(db, "galeri", targetItem.id), { position: currentItem.position });
+                await batch.commit();
+                showToast("Struktur posisi layer digeser", "success");
+            } catch (err) {
+                showToast("Gagal menggeser layer", "error");
+            }
+        };
+
+        window.openEditBox = (id, title, activity, location, desc) => {
+            document.getElementById('edit-box').classList.remove('hidden');
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-target-title').innerText = title || 'Tanpa Judul';
+            document.getElementById('edit-title').value = title || '';
+            document.getElementById('edit-activity').value = activity || '';
+            document.getElementById('edit-location').value = location || '';
+            document.getElementById('edit-desc').value = desc || '';
+        };
+
+        window.cancelEdit = () => {
+            document.getElementById('edit-box').classList.add('hidden');
+        };
+
+        window.submitEdit = async () => {
+            const id = document.getElementById('edit-id').value;
+            try {
+                await updateDoc(doc(db, "galeri", id), {
+                    title: document.getElementById('edit-title').value || null,
+                    activity: document.getElementById('edit-activity').value || null,
+                    location: document.getElementById('edit-location').value || null,
+                    description: document.getElementById('edit-desc').value || null
+                });
+                showToast("Perubahan data narasi disimpan!", "success");
+                cancelEdit();
+            } catch (err) {
+                showToast("Gagal mengubah data", "error");
+            }
+        };
+
+        window.deleteItem = (id) => {
+            deleteTargetId = id;
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        };
+
+        window.closeConfirmModal = () => {
+            document.getElementById('custom-confirm-modal').classList.add('hidden');
+            deleteTargetId = null;
+        };
+
+        document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+            if (deleteTargetId) {
+                try {
+                    await deleteDoc(doc(db, "galeri", deleteTargetId));
+                    showToast("Item berhasil dihapus", "success");
+                } catch (err) {
+                    showToast("Gagal menghapus item", "error");
+                } finally {
+                    closeConfirmModal();
+                }
+            }
+        });
+
+        const q = query(collection(db, "galeri"), orderBy("position", "asc"));
+        
+        onSnapshot(q, (querySnapshot) => {
+            const container = document.getElementById('gallery-container');
+            const layerContainer = document.getElementById('layer-list-container');
+            const manageContainer = document.getElementById('manage-list-container');
+            
+            container.innerHTML = "";
+            layerContainer.innerHTML = "";
+            manageContainer.innerHTML = "";
+
+            activeItemsList = [];
+            querySnapshot.forEach((doc) => {
+                activeItemsList.push({ id: doc.id, ...doc.data() });
+            });
+
+            if (activeItemsList.length === 0) {
+                container.innerHTML = `<div class="text-center col-span-full text-gray-600 py-20 text-xs tracking-wider">Belum ada kompilasi dokumentasi seni budaya.</div>`;
+                layerContainer.innerHTML = `<div class="text-center text-gray-600 py-10">Koleksi kosong.</div>`;
+                manageContainer.innerHTML = `<div class="text-center text-gray-600 py-10">Koleksi kosong.</div>`;
+                return;
+            }
+
+            activeItemsList.forEach((data, index) => {
+                const id = data.id;
+                
+                const card = document.createElement('div');
+                card.className = "gallery-item bg-gray-950 rounded-2xl overflow-hidden border border-gray-900 shadow-md flex flex-col justify-between animate__animated animate__fadeIn";
+                
+                let mediaHTML = '';
+                if (data.type === 'video') {
+                    mediaHTML = `<video src="${data.url}" controls class="w-full bg-black rounded-t-2xl" preload="metadata"></video>`;
+                } else {
+                    mediaHTML = `<img src="${data.url}" loading="lazy" class="w-full bg-gray-900 rounded-t-2xl">`;
+                }
+
+                const titleHTML = data.title ? `<h3 class="text-amber-500 font-extrabold text-sm md:text-base tracking-wide leading-tight">${data.title}</h3>` : '';
+                const activityHTML = data.activity ? `<span class="inline-block bg-amber-500/10 text-amber-400 text-[9px] px-2.5 py-0.5 rounded-full font-semibold tracking-wider border border-amber-500/20 uppercase">${data.activity}</span>` : '';
+                
+                const locationHTML = data.location ? `
+                    <span class="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-400 text-[9px] px-2.5 py-0.5 rounded-full font-semibold tracking-wider border border-emerald-500/20 uppercase">
+                        <svg class="w-2.5 h-2.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        ${data.location}
+                    </span>` : '';
+                    
+                const descHTML = data.description ? `<p class="text-gray-400 text-[11px] md:text-xs mt-2 leading-relaxed font-light">${data.description}</p>` : '';
+
+                const textSection = (data.title || data.activity || data.location || data.description) ? `
+                    <div class="p-3.5 border-t border-gray-900/50 bg-gray-950 flex-grow">
+                        ${titleHTML}
+                        <div class="flex flex-wrap gap-1 mt-1.5">${activityHTML}${locationHTML}</div>
+                        ${descHTML}
+                    </div>
+                ` : '';
+
+                card.innerHTML = `<div class="w-full flex-shrink-0 relative">${mediaHTML}</div>${textSection}`;
+                container.appendChild(card);
+
+                const layerItem = document.createElement('div');
+                layerItem.className = "p-2.5 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-between gap-2 text-xs";
+                layerItem.innerHTML = `
+                    <div class="truncate flex-grow flex items-center space-x-2.5">
+                        <span class="font-mono text-amber-500 font-bold bg-amber-500/10 w-5 h-5 rounded-full flex items-center justify-center border border-amber-500/20 text-[10px]">${data.position}</span>
+                        <p class="font-bold text-gray-300 truncate max-w-[120px] md:max-w-xs m-0">${data.title || 'Tanpa Judul'}</p>
+                    </div>
+                    <div class="flex space-x-1 flex-shrink-0">
+                        <button onclick="moveLayer(${index}, 'up')" ${index === 0 ? 'disabled class="px-2 py-1 bg-gray-950 text-gray-800 rounded-lg opacity-30"' : 'class="px-2 py-1 bg-gray-800 text-amber-500 rounded-lg cursor-pointer"'}>▲</button>
+                        <button onclick="moveLayer(${index}, 'down')" ${index === activeItemsList.length - 1 ? 'disabled class="px-2 py-1 bg-gray-950 text-gray-800 rounded-lg opacity-30"' : 'class="px-2 py-1 bg-gray-800 text-amber-500 rounded-lg cursor-pointer"'}>▼</button>
+                    </div>
+                `;
+                layerContainer.appendChild(layerItem);
+
+                const manageItem = document.createElement('div');
+                manageItem.className = "p-2.5 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-between gap-2 text-xs";
+                manageItem.innerHTML = `
+                    <div class="truncate flex-grow text-left">
+                        <p class="font-bold text-gray-300 truncate m-0">${data.title || 'Tanpa Judul'}</p>
+                        <p class="text-[9px] text-gray-500 m-0 mt-0.5">Kegiatan: ${data.activity || '-'} | Lokasi: ${data.location || '-'} | Pos: ${data.position}</p>
+                    </div>
+                    <div class="flex space-x-1 flex-shrink-0">
+                        <button onclick="openEditBox('${id}', '${data.title || ''}', '${data.activity || ''}', '${data.location || ''}', '${data.description || ''}')" class="px-2 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-lg font-medium cursor-pointer">Edit</button>
+                        <button onclick="deleteItem('${id}')" class="px-2 py-1 bg-red-950/40 border border-red-900/40 text-red-400 rounded-lg font-medium cursor-pointer">Hapus</button>
+                    </div>
+                `;
+                manageContainer.appendChild(manageItem);
+            });
+        });
+    </script>
+</body>
+</html>
