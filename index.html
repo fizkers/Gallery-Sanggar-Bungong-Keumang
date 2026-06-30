@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes">
     <title>Gallery Sanggar Bungong Keumang</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
@@ -22,6 +22,10 @@
             width: 100%;
             height: auto;
             object-fit: contain;
+            pointer-events: auto; 
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
         ::-webkit-scrollbar {
             width: 4px;
@@ -38,7 +42,6 @@
             max-height: calc(100vh - 220px);
         }
         
-        /* Elemen Animasi Tambahan untuk Splash Screen */
         @keyframes float-slow {
             0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.2; }
             50% { transform: translateY(-20px) rotate(10deg); opacity: 0.4; }
@@ -59,7 +62,6 @@
             pointer-events: none;
         }
 
-        /* Animasi Berita Geser ke Kanan (TV Style) */
         @keyframes marquee-right {
             0% { transform: translateX(-100%); }
             100% { transform: translateX(100%); }
@@ -79,17 +81,25 @@
         }
     </style>
 </head>
-<body class="bg-gray-950 text-white font-sans overflow-x-hidden antialiased select-none">
+<body class="bg-gray-950 text-white font-sans overflow-x-hidden antialiased select-none" oncontextmenu="return false;">
 
     <!-- Container Toast Notifikasi Mengambang -->
     <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-4 z-[110] space-y-2 pointer-events-none"></div>
+
+    <!-- MODAL LIGHTBOX UNTUK VIEW GAMBAR FULLSCREEN & ZOOM -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/98 z-[120] hidden flex justify-center items-center p-0 backdrop-blur-md animate__animated animate__fadeIn animate__faster">
+        <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold bg-black/40 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer z-[130]">&times;</button>
+        <div class="w-full h-full flex justify-center items-center overflow-auto p-2">
+            <img id="lightbox-img" src="" class="max-w-full max-h-full object-contain select-none transition-transform duration-200" oncontextmenu="return false;" ondragstart="return false;">
+        </div>
+    </div>
 
     <!-- Custom Konfirmasi Pop-up Hapus Konten -->
     <div id="custom-confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex justify-center items-center p-4 animate__animated animate__fadeIn animate__faster">
         <div class="bg-gray-950 border border-gray-900 p-5 rounded-2xl max-w-xs w-full text-center shadow-2xl animate__animated animate__zoomIn animate__faster">
             <div class="text-3xl mb-2">⚠️</div>
-            <h4 class="text-sm font-bold text-white mb-1">Hapus Permanen?</h4>
-            <p class="text-xs text-gray-400 mb-4">Langkah ini tidak dapat dibatalkan kembali.</p>
+            <h4 id="confirm-title" class="text-sm font-bold text-white mb-1">Hapus Permanen?</h4>
+            <p id="confirm-desc" class="text-xs text-gray-400 mb-4">Langkah ini tidak dapat dibatalkan kembali.</p>
             <div class="flex space-x-2">
                 <button onclick="closeConfirmModal()" class="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-gray-300 rounded-xl text-xs font-medium cursor-pointer">Batal</button>
                 <button id="btn-confirm-delete" class="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer">Hapus</button>
@@ -193,7 +203,6 @@
                 <h1 class="text-base md:text-2xl font-black text-amber-500 tracking-widest uppercase">Sanggar Bungong Keumang</h1>
                 <p class="text-[9px] md:text-xs text-gray-400 uppercase tracking-widest mt-0.5">Arsip Dokumentasi Budaya</p>
             </div>
-            <!-- Tombol Hamburger Menggantikan Ikon Gerigi -->
             <button onclick="toggleHamburger(true)" class="text-gray-400 hover:text-amber-500 p-2 transition active:scale-90 cursor-pointer">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
@@ -226,15 +235,18 @@
             
             <!-- NAVIGASI SIDEBAR -->
             <div id="admin-sidebar" class="hidden bg-gray-900 p-3 flex flex-row md:flex-col justify-between border-b md:border-b-0 md:border-r border-gray-800 w-full md:w-56 order-2 md:order-1">
-                <div class="flex flex-row md:flex-col space-x-1 md:space-x-0 md:space-y-1.5 w-full justify-around md:justify-start">
-                    <button onclick="switchTab('tab-upload')" id="btn-tab-upload" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl bg-amber-500 text-black font-bold text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                <div class="flex flex-row md:flex-col space-x-1 md:space-x-0 md:space-y-1.5 w-full justify-around md:justify-start overflow-x-auto md:overflow-x-visible">
+                    <button onclick="switchTab('tab-upload')" id="btn-tab-upload" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl bg-amber-500 text-black font-bold text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer whitespace-nowrap">
                         <span>📥</span> <span class="mt-0.5 md:mt-0">Arsip Baru</span>
                     </button>
-                    <button onclick="switchTab('tab-layer')" id="btn-tab-layer" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                    <button onclick="switchTab('tab-layer')" id="btn-tab-layer" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer whitespace-nowrap">
                         <span>🥞</span> <span class="mt-0.5 md:mt-0">Urutan Layer</span>
                     </button>
-                    <button onclick="switchTab('tab-manage')" id="btn-tab-manage" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer">
+                    <button onclick="switchTab('tab-manage')" id="btn-tab-manage" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer whitespace-nowrap">
                         <span>📝</span> <span class="mt-0.5 md:mt-0">Edit & Hapus</span>
+                    </button>
+                    <button onclick="switchTab('tab-reviews')" id="btn-tab-reviews" class="flex flex-col md:flex-row items-center md:space-x-3 p-2 md:p-3 rounded-xl text-gray-400 hover:bg-gray-800 text-[11px] md:text-xs text-center md:text-left transition flex-1 md:flex-none cursor-pointer whitespace-nowrap">
+                        <span>⭐</span> <span class="mt-0.5 md:mt-0">Kelola Ulasan</span>
                     </button>
                 </div>
                 <button onclick="logout()" class="hidden md:flex items-center p-2.5 w-full text-left text-xs text-red-400 hover:bg-red-950/20 rounded-xl transition cursor-pointer font-bold tracking-wider">
@@ -317,7 +329,6 @@
 
                 <!-- TAB 3: DAFTAR EDIT & HAPUS -->
                 <div id="tab-manage" class="hidden flex-grow flex flex-col modal-scroll-area overflow-hidden animate__animated animate__fadeIn">
-                    <!-- Inline Box Editor -->
                     <div id="edit-box" class="hidden bg-gray-900 p-3 rounded-xl border border-amber-500/30 mb-3 space-y-2.5 text-xs">
                         <div class="font-bold text-amber-500 flex justify-between">
                             <span>Mode Ubah Data:</span>
@@ -338,6 +349,14 @@
 
                     <div id="manage-list-container" class="space-y-1.5 overflow-y-auto pr-0.5 flex-grow">
                         <div class="text-center text-gray-600 py-10 text-xs">Membuka repositori berkas...</div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: DAFTAR KELOLA & HAPUS ULASAN -->
+                <div id="tab-reviews" class="hidden flex-grow flex flex-col modal-scroll-area overflow-hidden animate__animated animate__fadeIn">
+                    <p class="text-[10px] text-gray-500 mb-2">Daftar feedback pengguna website. Klik hapus untuk membersihkan ulasan buruk.</p>
+                    <div id="reviews-list-container" class="space-y-1.5 overflow-y-auto pr-0.5 flex-grow">
+                        <div class="text-center text-gray-600 py-10 text-xs">Memuat data penilaian...</div>
                     </div>
                 </div>
 
@@ -369,9 +388,27 @@
 
         let activeItemsList = [];
         let deleteTargetId = null;
+        let deleteTargetType = 'media'; 
         let selectedReviewRating = 5;
 
-        // TOAST NOTIFIKASI TAMPILAN CUSTOM
+        // FUNGSI UNTUK MEMBUKA GAMBAR FULLSCREEN (LIGHTBOX)
+        window.openLightbox = (src) => {
+            const lightbox = document.getElementById('lightbox-modal');
+            const img = document.getElementById('lightbox-img');
+            img.src = src;
+            lightbox.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Kunci scroll halaman belakang
+        };
+
+        // FUNGSI UTK MENUTUP LIGHTBOX
+        window.closeLightbox = () => {
+            const lightbox = document.getElementById('lightbox-modal');
+            lightbox.classList.add('hidden');
+            if (document.getElementById('admin-modal').classList.contains('hidden')) {
+                document.body.style.overflow = 'auto';
+            }
+        };
+
         window.showToast = (message, type = "success") => {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -386,7 +423,6 @@
             }, 3000);
         };
 
-        // KONTROL FITUR HAMBURGER MENU
         window.toggleHamburger = (open) => {
             const menu = document.getElementById('hamburger-menu');
             if (open) {
@@ -396,7 +432,6 @@
             }
         };
 
-        // KONTROL MODAL ULASAN
         window.openReviewModal = () => {
             document.getElementById('review-modal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
@@ -410,13 +445,11 @@
             document.getElementById('char-counter').innerText = "0 / 150";
         };
 
-        // MENGHITUNG KARAKTER PESAN ULASAN
         document.getElementById('rev-message').addEventListener('input', (e) => {
             const currentLen = e.target.value.length;
             document.getElementById('char-counter').innerText = `${currentLen} / 150`;
         });
 
-        // GENERATE BINTANG INTERAKTIF DAN PROFESIONAL (TERDAFTAR KE WINDOW SCOPE)
         window.renderStarRating = (rating) => {
             selectedReviewRating = rating;
             document.getElementById('rev-rating').value = rating;
@@ -439,7 +472,6 @@
             }
         };
 
-        // FORM SUBMIT REVIEW (EXPOSED TO WINDOW SCOPE)
         window.submitReview = async (e) => {
             e.preventDefault();
             const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -464,24 +496,42 @@
             }
         };
 
-        // MENDENGARKAN REALTIME DATA ULASAN UNTUK TV RUNNING TICKER
         const qReviews = query(collection(db, "ulasan"), orderBy("createdAt", "desc"));
         onSnapshot(qReviews, (snapshot) => {
             const section = document.getElementById('marquee-section');
             const wrapper = document.getElementById('marquee-wrapper');
+            const reviewsListContainer = document.getElementById('reviews-list-container');
             
             if (snapshot.empty) {
                 section.classList.add('hidden');
+                reviewsListContainer.innerHTML = `<div class="text-center text-gray-600 py-10">Belum ada data ulasan masuk.</div>`;
                 return;
             }
             
             section.classList.remove('hidden');
+            reviewsListContainer.innerHTML = "";
             let marqueeText = "";
             
-            snapshot.forEach((doc) => {
-                const data = doc.data();
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const rId = docSnap.id;
                 let stars = "★".repeat(data.rating) + "☆".repeat(5 - data.rating);
+                
                 marqueeText += `<span class="inline-flex items-center gap-1.5"><strong class="text-white font-extrabold">${data.name.toUpperCase()}</strong> (${stars}) : "${data.message}"</span>`;
+                
+                const rItem = document.createElement('div');
+                rItem.className = "p-2.5 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-between gap-2 text-xs animate__animated animate__fadeIn";
+                rItem.innerHTML = `
+                    <div class="truncate flex-grow text-left">
+                        <p class="font-bold text-amber-500 truncate m-0">${data.name} <span class="text-gray-500 font-normal text-[10px]">(${data.email})</span></p>
+                        <p class="text-gray-300 m-0 mt-0.5 truncate max-w-[180px] md:max-w-xl">"${data.message}"</p>
+                        <p class="text-[10px] text-amber-400 font-mono m-0 mt-0.5">Rating: ${stars} (${data.rating}.0)</p>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <button onclick="deleteReviewItem('${rId}')" class="px-2 py-1 bg-red-950/40 border border-red-900/40 text-red-400 rounded-lg font-medium cursor-pointer">Hapus</button>
+                    </div>
+                `;
+                reviewsListContainer.appendChild(rItem);
             });
             
             wrapper.innerHTML = marqueeText + " &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; " + marqueeText;
@@ -521,7 +571,7 @@
                 sidebar.classList.remove('hidden');
                 mobLogout.classList.remove('hidden');
                 switchTab('tab-upload');
-                showToast("Sesi Kontrol Admin Aktif", "success");
+                showToast("Sesi Kontrol Admin Hack Aktiv", "success");
             } else {
                 loginSection.classList.remove('hidden');
                 sidebar.classList.add('hidden');
@@ -529,6 +579,7 @@
                 document.getElementById('tab-upload').classList.add('hidden');
                 document.getElementById('tab-layer').classList.add('hidden');
                 document.getElementById('tab-manage').classList.add('hidden');
+                document.getElementById('tab-reviews').classList.add('hidden');
                 document.getElementById('panel-title').innerText = "Login Admin";
             }
         });
@@ -554,11 +605,11 @@
         window.logout = () => signOut(auth).then(() => showToast("Sesi Anda telah keluar", "success"));
 
         window.switchTab = (tabId) => {
-            const tabs = ['tab-upload', 'tab-layer', 'tab-manage'];
+            const tabs = ['tab-upload', 'tab-layer', 'tab-manage', 'tab-reviews'];
             tabs.forEach(t => document.getElementById(t).classList.add('hidden'));
             document.getElementById(tabId).classList.remove('hidden');
 
-            const buttons = ['btn-tab-upload', 'btn-tab-layer', 'btn-tab-manage'];
+            const buttons = ['btn-tab-upload', 'btn-tab-layer', 'btn-tab-manage', 'btn-tab-reviews'];
             buttons.forEach(b => {
                 document.getElementById(b).classList.remove('bg-amber-500', 'text-black', 'font-bold');
                 document.getElementById(b).classList.add('text-gray-400');
@@ -568,7 +619,7 @@
             document.getElementById(activeBtn).classList.add('bg-amber-500', 'text-black', 'font-bold');
             document.getElementById(activeBtn).classList.remove('text-gray-400');
 
-            const titles = { 'tab-upload': 'Arsip Baru', 'tab-layer': 'Urutan Layer', 'tab-manage': 'Edit & Hapus' };
+            const titles = { 'tab-upload': 'Arsip Baru', 'tab-layer': 'Urutan Layer', 'tab-manage': 'Edit & Hapus', 'tab-reviews': 'Kelola Ulasan' };
             document.getElementById('panel-title').innerText = titles[tabId];
         };
 
@@ -675,6 +726,17 @@
 
         window.deleteItem = (id) => {
             deleteTargetId = id;
+            deleteTargetType = 'media';
+            document.getElementById('confirm-title').innerText = "Hapus Permanen?";
+            document.getElementById('confirm-desc').innerText = "Langkah ini tidak dapat dibatalkan kembali.";
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        };
+
+        window.deleteReviewItem = (id) => {
+            deleteTargetId = id;
+            deleteTargetType = 'review';
+            document.getElementById('confirm-title').innerText = "Hapus Ulasan Ini?";
+            document.getElementById('confirm-desc').innerText = "Ulasan ini akan dihapus permanen dari web & database.";
             document.getElementById('custom-confirm-modal').classList.remove('hidden');
         };
 
@@ -686,10 +748,15 @@
         document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
             if (deleteTargetId) {
                 try {
-                    await deleteDoc(doc(db, "galeri", deleteTargetId));
-                    showToast("Item berhasil dihapus", "success");
+                    if (deleteTargetType === 'media') {
+                        await deleteDoc(doc(db, "galeri", deleteTargetId));
+                        showToast("Item galeri berhasil dihapus", "success");
+                    } else if (deleteTargetType === 'review') {
+                        await deleteDoc(doc(db, "ulasan", deleteTargetId));
+                        showToast("Ulasan berhasil dibersihkan", "success");
+                    }
                 } catch (err) {
-                    showToast("Gagal menghapus item", "error");
+                    showToast("Gagal melakukan penghapusan data", "error");
                 } finally {
                     closeConfirmModal();
                 }
@@ -727,9 +794,10 @@
                 
                 let mediaHTML = '';
                 if (data.type === 'video') {
-                    mediaHTML = `<video src="${data.url}" controls class="w-full bg-black rounded-t-2xl" preload="metadata"></video>`;
+                    mediaHTML = `<video src="${data.url}" controls controlsList="nodownload" disablePictureInPicture class="w-full bg-black rounded-t-2xl" preload="metadata" oncontextmenu="return false;" ondragstart="return false;"></video>`;
                 } else {
-                    mediaHTML = `<img src="${data.url}" loading="lazy" class="w-full bg-gray-900 rounded-t-2xl">`;
+                    // Ketika gambar diklik, memicu fungsi openLightbox() agar tampil fullscreen penuh hp
+                    mediaHTML = `<img src="${data.url}" loading="lazy" class="w-full bg-gray-900 rounded-t-2xl cursor-zoom-in" onclick="openLightbox('${data.url}')" oncontextmenu="return false;" ondragstart="return false;">`;
                 }
 
                 const titleHTML = data.title ? `<h3 class="text-amber-500 font-extrabold text-sm md:text-base tracking-wide leading-tight">${data.title}</h3>` : '';
