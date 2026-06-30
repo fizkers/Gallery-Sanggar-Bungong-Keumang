@@ -130,7 +130,7 @@
                     </button>
                 </div>
             </div>
-            <div class="text-[10px] text-gray-600 text-center uppercase tracking-widest">v2.0 - 2026</div>
+            <div class="text-[10px] text-gray-600 text-center uppercase tracking-widest">sanggar bungong keumang - 2026</div>
         </div>
     </div>
 
@@ -571,7 +571,7 @@
                 sidebar.classList.remove('hidden');
                 mobLogout.classList.remove('hidden');
                 switchTab('tab-upload');
-                showToast("Sesi Kontrol Admin Hack Aktiv", "success");
+                showToast("Sesi Kontrol Admin Aktiv", "success");
             } else {
                 loginSection.classList.remove('hidden');
                 sidebar.classList.add('hidden');
@@ -599,7 +599,7 @@
                     document.getElementById('email').value = "";
                     document.getElementById('password').value = "";
                 })
-                .catch(() => showToast("Login Gagal: Kredensial Salah", "error"));
+                .catch(() => showToast("Login Gagal: Email & Password Salah", "error"));
         };
 
         window.logout = () => signOut(auth).then(() => showToast("Sesi Anda telah keluar", "success"));
@@ -642,7 +642,7 @@
             e.preventDefault();
             const submitBtn = e.target.querySelector('button[type="submit"]');
             submitBtn.disabled = true;
-            submitBtn.innerText = "MEMPROSES ARSIP...";
+            submitBtn.innerText = "MEMPROSES MEDIA...";
 
             try {
                 const posValue = parseInt(document.getElementById('media-position').value) || 1;
@@ -665,7 +665,7 @@
                     createdAt: serverTimestamp()
                 });
                 
-                showToast("Berhasil: Media budaya telah diarsipkan!", "success");
+                showToast("Berhasil: Media budaya telah diupload!", "success");
                 document.getElementById('gallery-form').reset();
             } catch (err) {
                 showToast("Gagal: " + err.message, "error");
@@ -717,7 +717,7 @@
                     location: document.getElementById('edit-location').value || null,
                     description: document.getElementById('edit-desc').value || null
                 });
-                showToast("Perubahan data narasi disimpan!", "success");
+                showToast("Perubahan data berhasil disimpan!", "success");
                 cancelEdit();
             } catch (err) {
                 showToast("Gagal mengubah data", "error");
